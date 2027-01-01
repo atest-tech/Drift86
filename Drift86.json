@@ -1,0 +1,59 @@
+{
+ "name": "Drift86 Garage",
+ "description": "DuoBar Capsule • iPhone",
+ "packages": [
+  {
+   "id": "jp.drift86.capsule",
+   "name": "Drift86",
+   "version": "0.1.0",
+   "author": "Drift86 Garage",
+   "description": "DuoBar Capsule 1.1.0 用。残量に合わせて走るミニクーペ。",
+   "section": "Status Bar",
+   "prefs": [
+    {
+     "kind": "slider",
+     "key": "duration",
+     "title": "57%での走行時間（秒）",
+     "min": 1,
+     "max": 6,
+     "step": 0.5,
+     "default": 2
+    },
+    {
+     "kind": "slider",
+     "key": "width",
+     "title": "車の幅（pt）",
+     "min": 7,
+     "max": 19,
+     "step": 1,
+     "default": 13
+    },
+    {
+     "kind": "slider",
+     "key": "gap",
+     "title": "ラインとの間隔（pt）",
+     "min": 0,
+     "max": 3,
+     "step": 0.5,
+     "default": 0
+    },
+    {
+     "kind": "switch",
+     "key": "drift",
+     "title": "カーブでドリフト",
+     "default": true
+    },
+    {
+     "kind": "slider",
+     "key": "demo",
+     "title": "走行範囲のテスト（0で実残量）",
+     "min": 0,
+     "max": 100,
+     "step": 1,
+     "default": 0
+    }
+   ],
+   "script": "// Local coordinates of the DuoBar Capsule 1.1.0 mask. Positive s travels left on top.\nfunction route(pct,width,gap,drift){\n  const r=9.3, half=Math.PI*r/2, left=10.5, right=51.5;\n  const x=62*Math.round(pct)/100;\n  if(x<=left-r) return [];\n  const arc=d=>r*Math.asin(Math.min(1,d/r));\n  const start=x<left?arc(left-x):x<=right?left-x:\n    x<right+r?-41-arc(x-right):-41-2*half-9.5;\n  const end=2*half+(x<left?-start:Math.min(x,20)-left);\n  const length=end-start;\n  if(length<1) return [];\n  const out=[];\n  for(let i=0;i<=90;i++){\n    const t=i/90, u=t*t*(2-t), s=start+length*u;\n    let X,Y,a=0;\n    if(s< -41-2*half){X=right+s+41+2*half;Y=19.8;a=Math.PI;}\n    else if(s< -41){a=(-41-s)/r;X=right+r*Math.sin(a);Y=10.5-r*Math.cos(a);}\n    else if(s<0){X=left-s;Y=1.2;}\n    else if(s<2*half){a=-s/r;X=left+r*Math.sin(a);Y=10.5-r*Math.cos(a);}\n    else {a=-Math.PI;X=left+s-2*half;Y=19.8;}\n    const d=0.96+gap, yaw=drift?0.23*Math.sin(a)*Math.sin(Math.PI*t):0;\n    out.push([X+d*Math.sin(a),Y-d*Math.cos(a),a+yaw,Math.min(1,12*t,10*(1-t)),length]);\n  }\n  return out;\n}\nconst png='iVBORw0KGgoAAAANSUhEUgAAAJwAAAA8CAYAAACTpNOjAAAACXBIWXMAAAsTAAALEwEAmpwYAAARWElEQVR4nO1dC1BUZ5bufc3so3arZqqGaCaoMWpQY3wSFaJoAkhABVHxAVEkKL4RQXn4ABQRBUGUR7dAtwhCd6OoBFF8IdzLo+9tlHthMxlnd7K77kwls8luMk40D/Vsnb+5nabppruhodG+p+qrouD2vbfP+f7zn/+c8/9IJKKIIooooohitXR1df1Mq9X+o6gyUQYsarX6b2ht5xtNms7FNMPtoRi+iGb5GorlWmiWf0Cx3Dc0y4MpUAz/NcVwn9AM10CxXDnNcpnNDL+Bauuc2tDQ8LeieUSRNLZ1vE6xHet0xOI6aJZ7Yo5QAwP3hGI5hmb5fIrpWCJ6SCcR9DQUw0fQDF9BsfzD/pCHYjhobL0/IAJSLP+YZriPKZaPam3lX3G0XkQZBGlmOj1ohuMskeEWxUB13R04p7oCeUXlkHWqGI5kFUDykZOQePA4xCammURiynFIPZoLx3JkcLKwFIpKVaC6XA83GtssEfh7iuUraS03TzT8SyAtLV2/xCmTYrjnxsZuaLkHFz6+CbKzKkg/UQAJB4+ZJdRAkJB8DDJyZCAvvwh1t5v7IB/P0yy/uaWl5R8crTdRbBQA+CtKy62nGf5Phka923oPzpSqITXjFMQlHRkUgsVawIHD2VBQXAFXrt01M+Vyn9Mst5emf/PPouFfAGlq65pEsXyjsSGrrtTD/kMnehh/194U2BKdBB9tiYOwiB2wMjQKAleGg9/StbDQLxg8Fi6GWZ4+MGWWF0yYMgfGvDkDxrjN6EWiEaMngeu4qTB2ojtMnOYJ7u8uAp+AEFi+NhKidsSbJd+hjFNwTlVDBoIJ4n1FsVwKemlH61QUE4KrP5rhjlIM/4Oh4eobNZCZW9zD0Nt3HyCkcHF1sxlvzZjfizguFj4zduIs8FgYACvWboToPSm9Ph9/IIN4vZuNmt5ej+EeYZqlQdM1QjT8MBHMnVEs/5mhoZo0HJRWXibGNDTumvVbiafqD9kQSBxbCedigJFj3gJ3z0Ww6sPNEBN/uMd99uw7ArmFZ+HanRaTCwya5c61tHeNc7S+nVbo9vZX0QjGxsH4CFeNhsaM3pMKXt5B4OI6sd9kQ/gtXTMgwrkY4HW3WRCwLIy8m+H9ML7MzC2Cj282mVpc/IDfubW9c6Kj9e9kOTUummK5Pxsa406LlkxNxguCsI92kmltIEQTgJ7JXoRz6Ybr+Gngu3gV7IxL7nVvXOHW1Dea8njPMJ/XzHS6O9oeL7VQ7fxMiuVYo1EPlRevknxYz0VBKry3aDm8MmqSXciGiNy61+6EcxGIN24q8XjGUy0CUzcXam6YS6vcpDX8XEfb5qUSiud/QTFcLhnZBsquu0VDemZBLwOFb4qB8W/NthsZECNGTYKYhEODRjiXbuB7rwnfZnJle/jYaVBduk4GmYkFBo3lM0fb6sXPqelqnl8YKrex7T4UnauCPfvSexgEvcOiwDUkVWF3IkyebZIELnZ+jgBcXOCK2lxKBb26KeJRLH+P0vIrUXeOtt9Lm1NDbNy2h+TBBosAM+f6DCnhXFzdYNT4abAydJPZXB6W3c5fvEpW5SY8HtfMdKzGTpj+2gBJ26j9ZCSl5eYgiSktH4szDc1y6RJnzKkhdiccBv+gUBg5ZvKgGh+TwUNNOJduzPHyN5nDM6xgYA24SWOyueC32Lig1Wr/zljXWErDFS+t7fSltVwkxXKpNMOXUgx3h2K4f6MZ7jvTcSNXInmZc2pYi9y7/2gvRW/emQhT3BcMidGxCuEowrmQ2O4dUhUxRzpEUmoWKCqqTVYvaIb7T12bFH+ZZvh249KfLcAsgeRFlkam05VmuWrjL3b5WgOkpPfMqQlYtioCfj12ypAZfF1ktEMJ50ISx5Nh6cr1fZIOgd0tGONiqqi/pBJwm9bC1ZsUNLZ1GMSJnQskL0qbdkvL/V83arkZNMv7kyI7y6XrSjg9v+SpwlKIS+qtzK279sH0Oe8NqaER5gJ4F9eJ4PrG2/p66rjJ7jBxqgdMmu4JU90XwPQ575MFwOz5H4DnwiUw3yeQpGu8A0LIAidg2YeERMGrP4IVoRth9botsHbDdli/MQbCo3bDxm3xpCaLz98eexBiE3unTcwBKy0yhRJu0axJMjW1dUD93Va4VHcHKi7WQXFZFZySlcGxk2dI8nzvft2iDO1gSLhhU+PFmIDWdE1r0vJBFMPtoln+JHHhLNeBBWnLrpqHcnWt2f4zrEe+McmdGBgz9Whgt6lziYGxyI4GnunhTQw8d0EAMbCXT1APA/svCyMGDgrZQAwcEraZGBgL+GjgDVGxxMCbdyYQA++I7Z2QfdGwd3865J0pB6m8ErLz5ZCWmQ/7UrN6Dej9ccmQuTMBpFG7oGrdJqgPWQ+tgavgt4uXw6Plq+Evy0JwFfxwyIkFAH9Nae5Pphk+jAT4LH8Fg0zjPJktMJdTE5E2YB0kxKdC+q4kyNuyG85FbIPLoZFwZ0UYdAQEw2feAfDlvPfhmbsHwKy5feKL7bEYv9UOOsGwPwunQJrhDtEMdwM3jvQz2CSdtUiu6tpbUFFdB2crLxE37qgeNWfA5dBIeG4FoSzhwWkpDFpKpEXLTdHtYCJL5O+tJdT1hlbSTYvLdMGFHzmeR1ZQjla8M0Px0Q74Yfa7AyIcW98AmNuzG8laW++PobT8AYrhfmeJXOipMAlbUnYBcvIVpJPWOPMvIm1Y6SB3axw88vDqF9m+811M7D7gThXMJtMsF0j2VZqJwTCYr71JQanyMuTky0mi0dHKE5HWLx1gLPcnL2+bCUfiN5Z/3O+9thj4N7PcCt2+zN4ka2huB+Wla5ArLdVPh7jZRFpyHu7cbYG6+gYSdx1My4HjOWcgt7AU8osrQCpXEeDP+LtjJ2XkGjFGSxvQILGnrg/EJcPvfQJsj98YXtsvsjVpOiZ07yrvFYNh/IVx157uHEzmSRnUXr8ND373e/jxx6eA8oc/fg4nTpdAYUklyBQqq4DXorKMu3BFpPWpA9QX6s3euo6PPwT3A5bbFL/RDH/Wdq+m5XdSDP+tIdGwFKIoryaeLDktG85VXIRWzT34+ps/g6E8ffoUNFqOJBPxi0nlSjh4OAtWrAmHGe7vwqjX34RfjXiNAH/G361cuwGS004YKEMJ6VmFosdLtOzRUE+F8spB03VcwmFoCl4LT+bMg8+9fOFTv6WgCQwh+TfVuig4szEaKo6fglZKv9/iAXLIasLh3kfjTHNJeTXkyUqh/lYTPPzvP8Lz58/BlHz7+Alcwr2c3V9+265EmDBpKvzyV69ahQmTpsH2mCTyWbwHbhoWvV2aWa+GU+Rw0PXeA0dJePUTb7hAqwlHMfx1/JCW/xS4Tx7Av/7mATx58h1Yki+/+j8oV9WQl0/Pyoe3Z8yx+ssbY+qMOXD0RAG5V35ROSQZdeo6O5JSMiG/6Pyw0jU2TxgQ7q5VZGtre/AvQj7NFkHPVq7WkS0x+SiMGjOh3woQ8NrocbB3X1q3Is6Lni5R8CYZhBjDTdf7U7N69NxhLdzydMp0rhI+YK38+PSpfhqN33eExAsDVYAAl5GukLA/Xe/ynX0VG0e2CZYOW11jVeinbhGuzArC8RWWCPfs2TMyfeKKlGpmoLSiWu/aXxs93m4KEOA6erze5adnOXcdNT2rcFjr+tCx04Z52R+wpcws2bDbk2b4/xU+8PjxE/jsPx6Chr0Ptddug7xMDRknCvXtKAh0vbhCwsBzIHGEJUybOZc8A5+FU4qjDe8IxL8gusb+RH0sx3BHzRKuWdvxnmGrtjU3x54oHA24QrL0RUa/4QYRm6Mhp1BOXC8iu0AOG6J2kr9Z+vyO3UnkWcdyzjjE4DHxqaQVaVvMPtgSnQhR2xMgcuseCN8YA+sjo+HDDdthbfhWWP3hFggJ2wQr1kRC0IpwWBq8DhYHhcIHS9fAosWrwNtvOSz0DQIv70CYt3AJeHr5w2xPX/LZl0HXWaeLDafVr+o7Ov7JJOF0Gx90F+IRCJZujHM8Jg9xNFhajvv4B0H5xVq4cPW2SeDffPwD+7zHm5On60ZeSWWP+AKJgL38hmRAIkRsju1BBkMiBIdEEDIYEsHXf2UPMiAR5s7zg3c8fMB9rveg4x0PX4jcGjesdW0N8HrDLmKK4baZJpzBPoGMbKnFGx9MyyajABONlhRQVXvLrAIE4DWWFJGsf2Y2IdhQEGEo4enlDztMdA07Wte2kO18Va1RCZTL7L1Y0HRN09dHW9rJoSmWbo5lEXwhzGr35dr7Gm29Rt+FWhg91rzLxyy54OrRezmaIIOB9xYF99pM7WhdW0e2NChT1fQsg7Kc3GTVgWb4g8JFldV1Vj1AWJ5jucTcS2McYa0CBGzYtMPs/WbOnkeeic/GqdHR5BgsLF4WNqx0bVeydROuXbgQi/LWEA4PhcEXwhqduZfOkSpsVgIGt32NYnxmQdF5EncNNREwuMe4Dqc+DPgx1sOYD2M/jAHxnTAmxNgQFwsYJ+LACAnbRGJIXBhgPIlxJXpojDMx3sQFCMaeGINiqBATf2hY6dquZGtr414Tzrht0nRAwgHrzrIVanCYMDT30rjj21Yl4LRg7n4uI0bpa4eeCwKI8T3mf6Az/vtLexjfb4nO+EtwQ0zwOgheFUEWC2j8kNBNxPihZo2fRIyPpxXpNhdbvwtqMCB1oK6xCSOnQAGnz5TpQRYwZ5UEeDi2UcxW0mfxvonhtuo3qdxutnpVYo0SbIkpDGMLawg32EZGPeCBzwisL2LgjkhJPwmHj+cR4IlFeFwWAtMBODsgTknP6Y2DLfTSbuNgt40AzASUqz/WQ3npOjmEBoFd0peu3tZDplA7TNd45rH1e1IskE23OuVSDT+EqwxrSGeVmy+UD4qbx1GHBsQTxvVGrKjWG+/8hdqfjFdzQ2+4K/V3ofZGE8H1hhaov9tGcIfWkm4HhMlThxyM4rILDtM1bg+wG9lQ8CK82PDDeM6YJSPKyy5aDGQx0WirEsKtCGTxoGVHk2AoUaa84jBdKyouf0n+VwTLywyQQzN8hh4sv9mmHjhTpLOEqpp68kK4fO5rlNji6suqavscxSFrI8gzq66YPXjPvsBSnw7/Q7P8vyMolv8U26gRFMs1k8P+WP4m7rulGV6NwKD5J+NwmYJhKC2fQLF8PIJmuRiK4TcJaGK5Nd2nD62kmM5giuG9BSjOV1c7StcyuTJPMhgCeM4awxVaawzc6ocvhN2j5l4agQlGa5OR7/v1nYxMSc8hz6ypb7pKKiOCIVkuRTAkOWpVMCSeG6c3YscSYkBtx7vklEyE5v5kiuHHIvA8YHKoIc//wtQpQo4UqULt5yhdF8rVPoO7Wx7P9+oeifgPKAxGYYRgPOzovNt674MzCtW3unLLNIuKwAC1r9FmSQFub00X4rev1Wr1zyROJLm5dT+XyVXfOL2uZQplAZIAW5X7Igtx+WPdSKIxu6CELOER+DPGEX25dgE7Y/fpVqgKVb7ECUUm6loikZVdHCmVq/6CIw9blS2Rpr+YPsujOw2jfJSnUDvlP8CQibruVoRceQg9z9ET+aSBz95kw3tmZOsaD6VyZbLEiUUm6loiUSgUfy+Vq1qRENiibO+25/gDR4SptBljGYkTi0LUtU5wmpMpVP8lbOxwtSImswRsoRY2dkgVqj8UF1e86mB7DwvJE3Wtk6KzFW9LFcqHwvSKrcoDidmEaZQQWa6e4mA7DyspEnXdI7Al0ysG+diqbCllYtxpiqtRoU6L06izLhIsiajrHnGGMhVXr8JxAtg9illyLJeMGutGCsMI/HnW7Pkkq518RNdh2p1re4QLBGeP2SyJqGsDQc+EOTNM1Fp7wAq5Vq7MKyqqeMWitkXRi6hrA8GqgOxspS8SSaZQtcnkyi+kcuX3CPy5+3d5eI2zVRAkdpbhrOv/B+OtfTCI12LzAAAAAElFTkSuQmCC';\nlet active=true, cars=[], image86=null;\nfunction remove(c){\n  c.v.layer().removeAllAnimations();\n  c.v.removeFromSuperview();\n}\nfunction clear86(){cars.forEach(remove); cars=[];}\nfunction mount(panel){\n  if(!image86){\n    const data=cls('NSData').alloc().initWithBase64EncodedString_options_(png,0);\n    image86=cls('UIImage').imageWithData_scale_(data,3);\n    if(!image86) throw Error('PNG');\n  }\n  const v=cls('UIImageView').alloc().initWithImage_(image86);\n  v.setUserInteractionEnabled_(false);\n  v.layer().setAnchorPoint_([.5,1]);\n  v.setAlpha_(0);\n  whenGone(v,'setHidden:',1);\n  panel.addSubview_(v);\n  const c={panel,v,pct:-1}; cars.push(c); return c;\n}\nfunction animate(c,pct){\n  const width=Number(pref('width'))||13;\n  const frames=route(pct,width,Number(pref('gap'))||0,pref('drift')!==false);\n  const layer=c.v.layer();\n  layer.removeAllAnimations();\n  if(frames.length){\n    const w=Math.min(width,frames[0][4]*.85);\n    c.v.setBounds_([0,0,w,w*60/156]);\n    const duration=Math.max(.7,(Number(pref('duration'))||2)*frames[0][4]/63.6);\n    ['position.x','position.y','transform.rotation.z','opacity'].forEach((key,k)=>{\n      const anim=cls('CAKeyframeAnimation').animationWithKeyPath_(key);\n      anim.setValues_(frames.map(f=>f[k]));\n      anim.setDuration_(duration);\n      anim.setRepeatCount_(1e8);\n      layer.addAnimation_forKey_(anim,'drift86.'+k);\n    });\n  }\n  c.pct=pct;\n}\nfunction refresh86(){\n  if(!active)return;\n  try{\n    cars.forEach(c=>c.keep=false);\n    for(const b of views('_UIBatteryView')){\n      if(!b.window())continue;\n      let bar=b.superview();\n      for(let n=0;bar && n<15;n++,bar=bar.superview()){\n        if(!bar.isKindOfClass_('STUIStatusBar'))continue;\n        const panel=bar.viewWithTag_(26083200);\n        if(!panel || panel.isHidden() || panel.clipsToBounds())break;\n        const bounds=panel.bounds();\n        if(bounds[2]!==62 || bounds[3]!==22)break;\n        const pct=Number(pref('demo'))||Math.round(100*b.chargePercent());\n        if(!(pct>=0 && pct<=100))break;\n        const c=cars.find(o=>panel.isEqual_(o.panel))||mount(panel);\n        c.keep=true;\n        if(c.pct!==pct)animate(c,pct);\n        break;\n      }\n    }\n    cars=cars.filter(c=>{if(!c.keep)remove(c);return c.keep;});\n  }catch(e){active=false;clear86();log('Drift86: '+e);}\n}\nonPrefs(()=>{clear86();refresh86();});\nonSwitch(on=>{active=on;clear86();refresh86();});\nevery(3,refresh86);\nrefresh86();\n"
+  }
+ ]
+}
