@@ -1,0 +1,84 @@
+{
+  "name": "Lyrics86 Beta",
+  "description": "Spotify • Local LRC",
+  "packages": [
+    {
+      "id": "jp.drift86.lyrics86",
+      "name": "Lyrics86",
+      "version": "0.1.0",
+      "author": "Drift86 Garage",
+      "description": "ロック画面にジャケットと3行の同期歌詞。LRC手動登録、通信なし。実機未検証。",
+      "section": "Lock Screen",
+      "prefs": [
+        {
+          "kind": "note",
+          "title": "試作版 • Spotify専用。曲名を完全一致で入力。自分で用意した時刻付き歌詞を貼り付け。改行なしでも可。例 [00:00]A[00:05]B。未登録曲はジャケットのみ。通知と重なる場合はオフにしてください。"
+        },
+        {
+          "kind": "slider",
+          "key": "offset",
+          "title": "歌詞を先送り（秒）",
+          "min": -5,
+          "max": 5,
+          "step": 0.25,
+          "default": 0
+        },
+        {
+          "kind": "text",
+          "key": "song1",
+          "title": "1 • 曲名",
+          "default": ""
+        },
+        {
+          "kind": "text",
+          "key": "artist1",
+          "title": "1 • アーティスト（任意）",
+          "default": ""
+        },
+        {
+          "kind": "text",
+          "key": "lrc1",
+          "title": "1 • LRC",
+          "default": ""
+        },
+        {
+          "kind": "text",
+          "key": "song2",
+          "title": "2 • 曲名",
+          "default": ""
+        },
+        {
+          "kind": "text",
+          "key": "artist2",
+          "title": "2 • アーティスト（任意）",
+          "default": ""
+        },
+        {
+          "kind": "text",
+          "key": "lrc2",
+          "title": "2 • LRC",
+          "default": ""
+        },
+        {
+          "kind": "text",
+          "key": "song3",
+          "title": "3 • 曲名",
+          "default": ""
+        },
+        {
+          "kind": "text",
+          "key": "artist3",
+          "title": "3 • アーティスト（任意）",
+          "default": ""
+        },
+        {
+          "kind": "text",
+          "key": "lrc3",
+          "title": "3 • LRC",
+          "default": ""
+        }
+      ],
+      "script": "// Lyrics86 0.1.0 - local, opt-in timed text. No network or continuous animation.\nlet enabled=true, panel=null, lines=[], key='', index=-2, generation=0, pending=false, records=[], lastReason='';\nconst safe=f=>{try{return f()}catch(e){return null}};\nfunction get(o,s){return safe(()=>o && o.respondsToSelector_(s)?o.call(s):null)}\nconst shared=n=>get(cls(n),'sharedInstance');\nfunction parse(raw){\n const rows=[];\n for(const line of String(raw||'').slice(0,60000).replace(/\\\\n/g,'\\n').split(/\\r?\\n|(?=\\[\\d{1,3}:\\d\\d)/)){\n   const m=line.match(/^\\[(\\d{1,3}):([0-5]\\d(?:[.,]\\d+)?)\\](.*)$/);\n   if(m) rows.push([60*Number(m[1])+Number(m[2].replace(',','.')),m[3].trim()]);\n }\n return rows.sort((a,b)=>a[0]-b[0]);\n}\nfunction read(){\n records=[1,2,3].map(i=>({title:String(pref('song'+i)||'').trim(),artist:String(pref('artist'+i)||'').trim(),rows:parse(pref('lrc'+i))}));\n}\nfunction clear(){\n generation++;\n if(panel)safe(()=>panel.removeFromSuperview());\n panel=null; lines=[];key='';index=-2;\n}\nfunction stop(reason){\n anchor='';\n clear();\n if(reason && reason!==lastReason)log('Lyrics86',reason);\n lastReason=reason;\n}\nfunction draw(root,img,hasLyrics){\n const [, ,w,h]=root.bounds();\n if(w<260||h<w)return false;\n const top=h*.274, space=h*.404, lyric=hasLyrics?84:0;\n const d=img?Math.floor(Math.min(w*.66,space-lyric-8)):0;\n if(d<0)return false;\n const make=(n,frame)=>cls(n).alloc().initWithFrame_(frame);\n panel=make('UIView',[0,top,w,space]);\n panel.setUserInteractionEnabled_(false);\n if(img){\n  const art=make('UIImageView',[(w-d)/2,0,d,d]);\n  art.setContentMode_(2);art.setClipsToBounds_(true);art.layer().setCornerRadius_(16);\n  art.setImage_(img);panel.addSubview_(art);\n }\n if(hasLyrics){\n  const box=make('UIView',[16,space-84,w-32,84]);\n  box.setBackgroundColor_(cls('UIColor').colorWithWhite_alpha_(0,.54));\n  box.layer().setCornerRadius_(16);panel.addSubview_(box);\n  for(let i=0;i<3;i++){\n   const v=make('UILabel',[10,3+26*i,w-52,26]);\n   v.setFont_(cls('UIFont').boldSystemFontOfSize_(i===1?20:15));\n   v.setTextColor_(cls('UIColor').colorWithWhite_alpha_(1,i===1?1:.64));\n   v.setTextAlignment_(1);v.setAdjustsFontSizeToFitWidth_(true);v.setMinimumScaleFactor_(.65);\n   lines.push(v);box.addSubview_(v);\n  }\n }\n root.addSubview_(panel);\n if(typeof whenGone==='function')whenGone(panel,'setHidden:',1);\n return true;\n}\nfunction sync(rows,t,rate){\n let i=-1;\n while(i+1<rows.length&&rows[i+1][0]<=t)i++;\n if(index!==i){\n  index=i;\n  lines.forEach((v,j)=>v.setText_(rows[i+j-1]?.[1]||''));\n }\n const id=++generation;\n if(rate>0 && rows[i+1]){\n  const dt=Math.max(.08,(rows[i+1][0]-t)/rate);\n  after(dt,()=>{if(enabled&&id===generation)refresh()});\n }\n}\nlet anchor='',base=0;\nfunction update(){\n const lock=shared('SBLockScreenManager'), light=shared('SBBacklightController');\n if(!get(lock,'isUILocked')||!get(light,'screenIsOn')||get(light,'screenIsDim'))return stop('');\n const root=get(get(lock,'coverSheetViewController'),'viewIfLoaded');\n if(!get(root,'window'))return stop('No visible cover sheet');\n const media=shared('SBMediaController');\n if(get(get(media,'nowPlayingApplication'),'bundleIdentifier')!=='com.spotify.client'||!get(media,'isPlaying'))return stop('');\n const info=get(media,'_nowPlayingInfo')||get(media,'nowPlayingInfo')||{};\n const field=k=>info['kMRMediaRemoteNowPlayingInfo'+k]??info[k];\n const title=field('Title')||info.title, artist=field('Artist')||info.artist||'';\n if(!title&&panel)clear();\n const rec=records.find(r=>title&&r.title===title&&(!r.artist||r.artist===artist));\n const rows=rec?.rows||[];\n const elapsed=field('ElapsedTime')??info.elapsedPlaybackTime;\n const rate=Number(field('PlaybackRate')??info.playbackRate??1);\n const ts=field('Timestamp');\n const stamp=ts && typeof ts.getTime==='function'?ts.getTime():Number(ts);\n const token=JSON.stringify([title,artist,elapsed,rate]);\n if(token!==anchor){anchor=token;base=Date.now()}\n const drift=stamp>1e12?(Date.now()-stamp)/1000:stamp>1e9?Date.now()/1000-stamp:(Date.now()-base)/1000;\n const t=Number(elapsed)+Math.max(0,drift)*rate+Number(pref('offset')||0);\n const timed=!!rows.length&&Number.isFinite(t);\n const id=JSON.stringify([title,artist,timed,!!field('ArtworkData'),root.bounds()]);\n if(key!==id||!get(panel,'window')){\n  clear();\n  const data=field('ArtworkData');\n  let img=data&&safe(()=>cls('UIImage').imageWithData_(data));\n  if(!img)img=get(media,'currentNowPlayingArtwork');\n  if(!img)for(const n of ['MRUArtworkView','MRUNowPlayingArtworkView']){\n    const v=safe(()=>views(n).find(x=>get(x,'window')));\n    img=get(get(v,'imageView'),'image')||get(v,'image');\n    if(img)break;\n  }\n  if(!img&&!timed)return stop('No artwork or timed text');\n  if(!draw(root,img,timed))return stop('Unsupported layout');\n  key=id;lastReason='';\n }\n if(timed)sync(rows,t,rate);\n}\nfunction refresh(){\n if(!enabled)return;\n try{update()}catch(e){stop('Update failed: '+String(e).slice(0,100))}\n}\nfunction request(){\n if(!enabled||pending)return;\n pending=true;after(.24,()=>{pending=false;refresh()});\n}\nfunction watch(name,sel,hide){\n const c=cls(name);\n if(!safe(()=>c&&c.instancesRespondToSelector_(sel)))return;\n safe(()=>hook(name,sel,(self,orig)=>{const result=orig();if(hide)clear();else request();return result}));\n}\nwatch('CSCoverSheetViewController','viewDidAppear:',false);\nwatch('CSCoverSheetViewController','viewDidDisappear:',true);\nwatch('SBMediaController','setNowPlayingInfo:',false);\nwatch('SBMediaController','_nowPlayingAppIsPlayingDidChange',false);\nwatch('SBLockStateAggregator','_updateLockState',false);\nif(typeof onPost==='function')for(const event of ['com.apple.springboard.lockstate','com.apple.iokit.hid.displayStatus','com.apple.mediaremote.nowPlayingInfoDidChange','com.apple.mediaremote.nowPlayingApplicationIsPlayingDidChange'])safe(()=>onPost(event,request));\nonPrefs(()=>{clear();read();request()});\nonSwitch(v=>{enabled=!!v;clear();if(enabled){read();request()}});\nread();request();log('Lyrics86','0.1.0 ready');\n"
+    }
+  ]
+}
