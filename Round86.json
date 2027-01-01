@@ -1,0 +1,16 @@
+{
+  "name": "Round86",
+  "description": "Drift86 Garage • Home Screen",
+  "packages": [
+    {
+      "id": "jp.drift86.round86",
+      "name": "Round86",
+      "author": "Drift86 Garage",
+      "version": "0.1.0",
+      "section": "Home Screen",
+      "description": "アプリのアイコンを真円にする試作版。実機未検証。",
+      "prefs": [],
+      "script": "let enabled=true, saved=new Map();\nfunction restore(item){\n  try{\n    item.layer.setCornerRadius_(item.radius);\n    item.layer.setCornerCurve_(item.curve);\n    item.layer.setMasksToBounds_(item.clip);\n  }catch(e){log('Round86 restore: '+e);}\n}\nfunction scan(){\n  if(!enabled)return;\n  const seen=new Set();\n  try{\n    for(const v of views('SBIconImageView')){\n      const b=v.bounds(), w=b[2];\n      if(!(w>=24 && w<=120 && Math.abs(w-b[3])<0.5))continue;\n      const l=v.layer(), key=String(l.hash());\n      let old=saved.get(key);\n      if(old && !l.isEqual_(old.layer))continue;\n      if(!old){\n        old={layer:l,radius:l.cornerRadius(),curve:l.cornerCurve(),clip:l.masksToBounds()};\n        saved.set(key,old);\n        l.setCornerCurve_('circular');\n      }\n      seen.add(key);\n      if(l.cornerRadius()!==w/2)l.setCornerRadius_(w/2);\n      if(!l.masksToBounds())l.setMasksToBounds_(true);\n    }\n    saved.forEach((o,k)=>{if(!seen.has(k)){restore(o);saved.delete(k);}});\n  }catch(e){log('Round86: '+e);saved.forEach(restore);saved.clear();enabled=false;}\n}\nonSwitch(on=>{enabled=on;if(on)scan();else{saved.forEach(restore);saved.clear();}});\nevery(2,scan);\nscan();"
+    }
+  ]
+}
